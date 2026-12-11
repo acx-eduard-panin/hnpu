@@ -46,8 +46,9 @@ const schedule = Object.keys(byDay).sort().map(d => `<tbody class="day">
   <tr class="dh"><th colspan="4">${parse(d).getDate()} ${MON[parse(d).getMonth()]} ${parse(d).getFullYear()}, ${DOW[parse(d).getDay()]}</th></tr>
   ${byDay[d].sort((a, b) => a.time.localeCompare(b.time)).map(s => {
     const t = D.teachers[s.teacher];
-    return `<tr><td class="tm">${s.time}–${addMin(s.time, slot)}</td>
-      <td>${esc(D.subjects[s.subject]?.name)}${s.kind ? ` <span class="tag">${esc(KIND[s.kind] || s.kind)}</span>` : ""}</td>
+    const only = D.subjects[s.subject]?.only;
+    return `<tr${only ? ` class="only"` : ""}><td class="tm">${s.time}–${addMin(s.time, slot)}</td>
+      <td>${esc(D.subjects[s.subject]?.name)}${s.kind ? ` <span class="tag">${esc(KIND[s.kind] || s.kind)}</span>` : ""}${only ? ` <span class="tag only">лише ${esc(only)}</span>` : ""}</td>
       <td>${esc(t?.name)}</td><td>${link(s.link || t?.link)}${code(s.link ? s.code : t?.code)}</td></tr>`;
   }).join("")}</tbody>`).join("");
 
@@ -114,6 +115,8 @@ td.tm { width: 82px; font-variant-numeric: tabular-nums; font-weight: 600; white
 .sched td:nth-child(3) { width: 30%; color: #3d4652; }
 .sched td:nth-child(4) { width: 80px; white-space: nowrap; }
 .tag { font-size: 7.5pt; background: #eef0f3; color: #5f6b7a; padding: 0 5px; border-radius: 8px; white-space: nowrap; }
+.tag.only { background: #fdf0d5; color: #8a5a00; }
+tr.only td { color: #6b7480; }
 .nw { white-space: nowrap; }
 td.url { font-size: 8pt; word-break: break-all; width: 38%; }
 .note { font-size: 7.5pt; color: #8a5a00; margin-top: 2px; word-break: normal; }

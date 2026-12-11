@@ -104,6 +104,11 @@ nav.tabs button[aria-selected=true] { color: var(--text); border-bottom-color: v
 .row a.btn { font-size: 13px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; white-space: nowrap; }
 .row.live a.btn { background: var(--live); border-color: var(--live); color: #fff; }
 .day:not(.past) .row:not(.live) a.btn { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.row.only { background: var(--surface-2); }
+.row.only .what .name, .row.only .time { opacity: .75; }
+.day:not(.past) .row.only:not(.live) a.btn { background: none; border-color: var(--border); color: var(--accent); font-weight: 400; }
+.tag.only { background: #fdf0d5; color: #8a5a00; }
+@media (prefers-color-scheme: dark) { .tag.only { background: #3a2e14; color: #f0c674; } }
 .pastToggle { width: 100%; margin-bottom: 20px; padding: 10px 14px; color: var(--muted); }
 
 /* cards */
@@ -306,6 +311,7 @@ function goToDay(ds) {
   el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1500);
 }
 
+const onlyTag = subj => subj?.only ? `<span class="tag only">лише ${esc(subj.only)}</span>` : "";
 function sessionLink(s) { return s.link || D.teachers[s.teacher]?.link || ""; }
 // Passcode belongs to the link it came with: a per-class link uses its own code, not the teacher's.
 function sessionCode(s) { return s.link ? s.code || "" : D.teachers[s.teacher]?.code || ""; }
@@ -318,7 +324,8 @@ function sessionState(s, now) {
 function renderNext() {
   const now = new Date();
   const sorted = [...D.sessions].sort((a, b) => at(a.date, a.time) - at(b.date, b.time));
-  const s = sorted.find(x => sessionState(x, now) !== "past");
+  // Electives for a single student (subject.only) don't count as the group's next class.
+  const s = sorted.find(x => sessionState(x, now) !== "past" && !D.subjects[x.subject]?.only);
   const el = document.getElementById("next");
   if (!s) { el.innerHTML = ""; return; }
   const live = sessionState(s, now) === "live";
@@ -352,9 +359,9 @@ function renderSchedule() {
     const rows = [...byDay[d]].sort((a, b) => a.time.localeCompare(b.time)).map(s => {
       const subj = D.subjects[s.subject], t = D.teachers[s.teacher], link = sessionLink(s);
       const st = sessionState(s, now);
-      return `<div class="row ${st === "live" ? "live" : ""}">
+      return `<div class="row ${st === "live" ? "live" : ""} ${subj?.only ? "only" : ""}">
         <div class="time">${s.time}<small>до ${addMin(s.time, D.slotMinutes)}</small></div>
-        <div class="what"><div class="name">${esc(subj?.name || s.subject)}${s.kind ? `<span class="tag">${esc(KIND[s.kind] || s.kind)}</span>` : ""}</div>
+        <div class="what"><div class="name">${esc(subj?.name || s.subject)}${s.kind ? `<span class="tag">${esc(KIND[s.kind] || s.kind)}</span>` : ""}${onlyTag(subj)}</div>
           <div class="who">${esc(t?.name || "")}</div>${sessionCode(s) ? `<div class="who">${codeHTML(sessionCode(s))}</div>` : ""}</div>
         ${link ? `<a class="btn" href="${esc(safeUrl(link))}" target="_blank" rel="noopener">${st === "live" ? "Приєднатися" : "Посилання"}</a>` : "<span></span>"}
       </div>`;
@@ -381,7 +388,7 @@ function renderSubjects() {
         ${codeHTML(t.code)}
       </div>${t.note ? `<div class="note">${esc(t.note)}</div>` : ""}</div>`;
     }).join("");
-    return `<div class="card"><h3>${esc(s.name)}</h3>${teachers}
+    return `<div class="card"><h3>${esc(s.name)}${onlyTag(s)}</h3>${teachers}
       <div class="count">Занять у сесії: ${n}${r ? ` · записів: ${r}` : ""}</div></div>`;
   }).join("")}</div>`;
 }
