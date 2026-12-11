@@ -103,6 +103,8 @@ nav.tabs button[aria-selected=true] { color: var(--text); border-bottom-color: v
 .tag { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--surface-2); color: var(--muted); margin-left: 6px; white-space: nowrap; }
 .row a.btn { font-size: 13px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; text-decoration: none; white-space: nowrap; }
 .row.live a.btn { background: var(--live); border-color: var(--live); color: #fff; }
+.day:not(.past) .row:not(.live) a.btn { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.pastToggle { width: 100%; margin-bottom: 20px; padding: 10px 14px; color: var(--muted); }
 
 /* cards */
 .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
@@ -286,7 +288,12 @@ function monthHTML(y, m) {
 
 const shiftMonth = ([y, m], k) => { const x = new Date(y, m + k, 1); return [x.getFullYear(), x.getMonth()]; };
 
+let showPast = false;
+try { showPast = sessionStorage.getItem("physics-site-past") === "1"; } catch {}
+function setPast(v) { showPast = v; try { sessionStorage.setItem("physics-site-past", v ? "1" : ""); } catch {} }
+
 function goToDay(ds) {
+  if (ds < todayStr()) setPast(true);
   const [y, m] = ds.split("-").map(Number);
   if (tab !== "schedule") { tab = "schedule"; try { sessionStorage.setItem("physics-site-tab", tab); } catch {} }
   // Keep the side calendar where it is if the day is already visible in one of its two months.
@@ -340,7 +347,7 @@ function renderSchedule() {
       <span><i class="sw session"></i>сесія</span><span><i class="sw practice"></i>практика</span></div>
   </aside>`;
   if (!keys.length) return `<div class="sched">${aside}<div class="empty">Розклад ще не додано.</div></div>`;
-  return `<div class="sched">${aside}<div>${keys.map(d => {
+  const dayHTML = d => {
     const cls = d < today ? "past" : d === today ? "today" : "";
     const rows = [...byDay[d]].sort((a, b) => a.time.localeCompare(b.time)).map(s => {
       const subj = D.subjects[s.subject], t = D.teachers[s.teacher], link = sessionLink(s);
@@ -355,7 +362,11 @@ function renderSchedule() {
     return `<div class="day ${cls}" id="d-${d}">
       <h2>${fmtDay(d)} <span class="dow">${DOW[parseDate(d).getDay()]}</span></h2>
       <div class="list">${rows}</div></div>`;
-  }).join("")}</div></div>`;
+  };
+  // Past days stay collapsed behind a toggle; upcoming ones come first.
+  const past = keys.filter(d => d < today), upcoming = keys.filter(d => d >= today);
+  const toggle = past.length ? `<button class="pastToggle" data-past aria-expanded="${showPast}">${showPast ? "Сховати минулі заняття" : `Показати минулі заняття (${past.length} дн.)`}</button>` : "";
+  return `<div class="sched">${aside}<div>${toggle}${showPast ? past.map(dayHTML).join("") : ""}${upcoming.length ? upcoming.map(dayHTML).join("") : `<div class="empty">Найближчих занять немає.</div>`}</div></div>`;
 }
 
 function renderSubjects() {
@@ -476,6 +487,7 @@ view.addEventListener("click", e => {
     if (!k) document.getElementById("d-" + todayStr())?.scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
+  if (e.target.closest("[data-past]")) { setPast(!showPast); render(); return; }
   const day = e.target.closest("[data-day]");
   if (day) goToDay(day.dataset.day);
 });
