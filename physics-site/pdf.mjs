@@ -39,9 +39,13 @@ const phones = D.showPhones !== false;
 const evType = c => ["session", "practice", "deadline"].includes(c.type) ? c.type : "session";
 const now = new Date();
 
+// The PDF is a forward-looking handout: anything before today is left out.
+const today = ymd(now.getFullYear(), now.getMonth(), now.getDate());
+const upcoming = D.sessions.filter(s => s.date >= today);
+
 // --- schedule, grouped by day
 const byDay = {};
-for (const s of D.sessions) (byDay[s.date] ||= []).push(s);
+for (const s of upcoming) (byDay[s.date] ||= []).push(s);
 const schedule = Object.keys(byDay).sort().map(d => `<tbody class="day">
   <tr class="dh"><th colspan="4">${parse(d).getDate()} ${MON[parse(d).getMonth()]} ${parse(d).getFullYear()}, ${DOW[parse(d).getDay()]}</th></tr>
   ${byDay[d].sort((a, b) => a.time.localeCompare(b.time)).map(s => {
@@ -53,7 +57,11 @@ const schedule = Object.keys(byDay).sort().map(d => `<tbody class="day">
   }).join("")}</tbody>`).join("");
 
 // --- teachers & links
-const contacts = Object.values(D.subjects).flatMap(s => s.teachers.map((tid, i) => {
+// Only subjects and teachers that still have classes ahead.
+const contacts = Object.entries(D.subjects).map(([id, s]) => {
+  const ahead = upcoming.filter(x => x.subject === id);
+  return { ...s, teachers: s.teachers.filter(tid => ahead.some(x => x.teacher === tid)) };
+}).filter(s => s.teachers.length).flatMap(s => s.teachers.map((tid, i) => {
   const t = D.teachers[tid] || {};
   return `<tr>${i === 0 ? `<td rowspan="${s.teachers.length}">${esc(s.name)}</td>` : ""}
     <td>${esc(t.name)}</td>${phones ? `<td class="nw">${esc(t.phone)}</td>` : ""}
@@ -75,14 +83,15 @@ function month(y, m) {
   }
   return `<div class="month"><h4>${MONN[m]} ${y}</h4><div class="mg">${cells}</div></div>`;
 }
-const allDates = [...D.calendar.flatMap(c => [c.from, c.to]), ...Object.keys(byDay)].filter(Boolean).sort();
+const calAhead = D.calendar.filter(c => c.to >= today);
+const allDates = [today, ...calAhead.flatMap(c => [c.from, c.to]), ...Object.keys(byDay)].filter(d => d && d >= today).sort();
 let months = "";
 if (allDates.length) {
   let [y, m] = allDates[0].split("-").map(Number); m--;
   const [ly, lm] = allDates.at(-1).split("-").map(Number);
   for (; y * 12 + m <= ly * 12 + lm - 1; m === 11 ? (y++, m = 0) : m++) months += month(y, m);
 }
-const calList = [...D.calendar].sort((a, b) => (a.from || a.to).localeCompare(b.from || b.to)).map(c =>
+const calList = [...calAhead].sort((a, b) => (a.from || a.to).localeCompare(b.from || b.to)).map(c =>
   `<tr><td><span class="sw ${evType(c)}"></span>${esc(c.name)}</td><td class="nw">${c.from ? `${short(c.from)} – ${short(c.to)}` : `до ${short(c.to)}`}</td></tr>`).join("");
 
 // --- recordings & extra links

@@ -9,7 +9,7 @@ Password-protected static site for the master's group **А4.08-Мз26-11** (Фі
 - `build.mjs` — validates `data.json`, encrypts it (PBKDF2-SHA256 310k iterations → AES-256-GCM) and injects the payload into the template → `docs/index.html`. Decryption happens in the browser via Web Crypto.
 - `.password` — site password, first line (gitignored). `SITE_PASSWORD` env var overrides it.
 
-- `pdf.mjs` — renders the same data as a 3-page A4 PDF via headless Chrome/Edge → `out/rozklad.pdf`, no password, gitignored. It is sent privately to the group chat and is **not** published: never copy it into `docs/`.
+- `pdf.mjs` — renders the same data as an A4 PDF via headless Chrome/Edge → `out/rozklad.pdf`, no password, gitignored. It is forward-looking: only classes from the build day on, the teachers of those classes, and calendar months/events not yet over (the site keeps past days behind a toggle). Rebuild it before each new session. It is sent privately to the group chat and is **not** published: never copy it into `docs/`.
 
 ```sh
 node build.mjs && node pdf.mjs   # rebuild site + local PDF after any change (keep them in sync)
