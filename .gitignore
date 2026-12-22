@@ -1,5 +1,6 @@
 # Private university documents (teachers' phone numbers) — never commit.
 artifacts/
+input/
 
 
 # IDE / agent tool state
