@@ -15,3 +15,7 @@ Workspace for the master's studies of group **А4.08-Мз26-11** (ХНПУ ім�
 - **Change the password**: edit `physics-site/.password`, rebuild, commit, push, tell the group.
 
 `data.json`, `.password` and `out/` (the PDF, no password) exist only locally (gitignored). If `data.json` is lost: `node build.mjs --decrypt`.
+
+## Git
+
+- Do not add Claude authorship to commits or pull requests: no `Co-Authored-By: Claude` trailer, no «Generated with Claude Code» line.
